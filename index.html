@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="重訓紀錄" />
+  <title>個人重訓與滑輪紀錄</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --input-bg: #252a34;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --edit-accent: #6366f1;
+      --border: #2e3440;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      padding-bottom: 60px;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-top: env(safe-area-inset-top);
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      margin: 0;
+      letter-spacing: 0.5px;
+    }
+
+    .tabs {
+      display: flex;
+      background: var(--card);
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 0;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row .form-group {
+      flex: 1;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .unit-toggle {
+      display: flex;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      height: 44px;
+    }
+
+    .unit-btn {
+      flex: 1;
+      border: none;
+      background: var(--input-bg);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .unit-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .btn-primary.editing {
+      background: var(--edit-accent);
+    }
+
+    .btn-primary:active {
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .item-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-edit {
+      background: transparent;
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .log-item {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 4px;
+    }
+
+    .log-title {
+      font-weight: 600;
+      font-size: 1rem;
+    }
+
+    .log-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .log-stats {
+      font-size: 0.9rem;
+      color: #60a5fa;
+      margin-bottom: 4px;
+    }
+
+    .log-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 0;
+      font-size: 0.9rem;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 260px;
+      width: 100%;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>🏋️ 重訓與滑輪紀錄</h1>
+    <button class="btn-sm" onclick="exportCSV()">匯出 CSV</button>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('log')">新增紀錄</button>
+    <button class="tab-btn" onclick="switchTab('chart')">成長趨勢</button>
+    <button class="tab-btn" onclick="switchTab('history')">歷史列表</button>
+  </div>
+
+  <!-- 分頁 1：新增 / 編輯紀錄 -->
+  <div id="tab-log">
+    <div class="card">
+      <form id="workout-form">
+        <div class="form-group">
+          <label for="date">訓練日期</label>
+          <input type="date" id="date" required />
+        </div>
+
+        <div class="form-group">
+          <label for="exercise">動作名稱 (可選擇過往紀錄或直接輸入)</label>
+          <input type="text" id="exercise" list="exercise-list" placeholder="例如：滑輪坐姿划船 (寬握)" required />
+          <datalist id="exercise-list"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label for="cable">滑輪 / 器材設定參數</label>
+          <input type="text" id="cable" placeholder="例如：高度 #4 / 2:1 雙滑輪" />
+        </div>
+
+        <div class="row">
+          <div class="form-group" style="flex: 1.4;">
+            <label for="weight">重量</label>
+            <input type="number" id="weight" step="0.5" placeholder="60" required />
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label>單位</label>
+            <div class="unit-toggle">
+              <button type="button" class="unit-btn active" id="unit-lbs" onclick="setUnit('lbs')">lbs</button>
+              <button type="button" class="unit-btn" id="unit-kg" onclick="setUnit('kg')">kg</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label for="reps">次數 (Reps)</label>
+            <input type="number" id="reps" placeholder="12" required />
+          </div>
+          <div class="form-group">
+            <label for="rpe">RPE (吃力 1-10)</label>
+            <input type="number" id="rpe" step="0.5" min="1" max="10" placeholder="8" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="notes">教練提醒 / 備註</label>
+          <textarea id="notes" rows="2" placeholder="例如：肩胛先收再拉，不要聳肩"></textarea>
+        </div>
+
+        <button type="submit" class="btn-primary" id="submit-btn">儲存這組紀錄</button>
+        <button type="button" class="btn-secondary hidden" id="cancel-edit-btn" onclick="cancelEdit()">取消編輯</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="log-header" style="margin-bottom: 8px;">
+        <span style="font-weight: 600; font-size: 0.95rem;">最近 3 筆紀錄</span>
+      </div>
+      <div id="recent-logs"></div>
+    </div>
+  </div>
+
+  <!-- 分頁 2：成長趨勢 -->
+  <div id="tab-chart" class="hidden">
+    <div class="card">
+      <div class="form-group">
+        <label for="chart-exercise">選擇要查看的動作</label>
+        <select id="chart-exercise" onchange="renderChart()"></select>
+      </div>
+      <div class="form-group">
+        <label for="chart-unit">圖表顯示單位</label>
+        <select id="chart-unit" onchange="renderChart()">
+          <option value="lbs">磅 (lbs)</option>
+          <option value="kg">公斤 (kg)</option>
+        </select>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="progressChart"></canvas>
+      </div>
+      <p style="font-size: 0.78rem; color: var(--muted); margin-bottom: 0; text-align: center;">
+        * 圖表會自動擷取該動作「每一天最重的一組」來繪製曲線
+      </p>
+    </div>
+  </div>
+
+  <!-- 分頁 3：歷史列表與備份 -->
+  <div id="tab-history" class="hidden">
+    <div class="card">
+      <label>資料備份與還原 (JSON)</label>
+      <div class="backup-actions">
+        <button class="btn-sm" onclick="exportJSON()">下載 JSON 備份</button>
+        <button class="btn-sm" onclick="document.getElementById('import-file').click()">匯入 JSON 還原</button>
+        <input type="file" id="import-file" accept=".json" class="hidden" onchange="importJSON(event)" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div id="all-logs"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gym_tracker_records_v1';
+    let currentUnit = 'lbs';
+    let editingId = null;
+    let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let chartInstance = null;
+
+    // 初始化日期為今天
+    document.getElementById('date').valueAsDate = new Date();
+
+    function setUnit(unit) {
+      currentUnit = unit;
+      document.getElementById('unit-lbs').classList.toggle('active', unit === 'lbs');
+      document.getElementById('unit-kg').classList.toggle('active', unit === 'kg');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        const tabs = ['log', 'chart', 'history'];
+        btn.classList.toggle('active', tabs[idx] === tabName);
+      });
+      document.getElementById('tab-log').classList.toggle('hidden', tabName !== 'log');
+      document.getElementById('tab-chart').classList.toggle('hidden', tabName !== 'chart');
+      document.getElementById('tab-history').classList.toggle('hidden', tabName !== 'history');
+
+      if (tabName === 'chart') {
+        updateExerciseOptions();
+        renderChart();
+      } else if (tabName === 'history') {
+        renderHistory();
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      updateExerciseOptions();
+      renderRecent();
+      renderHistory();
+    }
+
+    function startEdit(id) {
+      const target = records.find(r => r.id === id);
+      if (!target) return;
+
+      editingId = id;
+      document.getElementById('date').value = target.date;
+      document.getElementById('exercise').value = target.exercise;
+      document.getElementById('cable').value = target.cable || '';
+      document.getElementById('weight').value = target.weight;
+      setUnit(target.unit || 'lbs');
+      document.getElementById('reps').value = target.reps;
+      document.getElementById('rpe').value = target.rpe !== '' ? target.rpe : '';
+      document.getElementById('notes').value = target.notes || '';
+
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.textContent = '更新這筆紀錄';
+      submitBtn.classList.add('editing');
+      document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+      switchTab('log');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      editingId = null;
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.textContent = '儲存這組紀錄';
+      submitBtn.classList.remove('editing');
+      document.getElementById('cancel-edit-btn').classList.add('hidden');
+
+      document.getElementById('weight').value = '';
+      document.getElementById('reps').value = '';
+      document.getElementById('rpe').value = '';
+      document.getElementById('notes').value = '';
+    }
+
+    document.getElementById('workout-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const entryData = {
+        date: document.getElementById('date').value,
+        exercise: document.getElementById('exercise').value.trim(),
+        cable: document.getElementById('cable').value.trim(),
+        weight: parseFloat(document.getElementById('weight').value),
+        unit: currentUnit,
+        reps: parseInt(document.getElementById('reps').value, 10),
+        rpe: document.getElementById('rpe').value ? parseFloat(document.getElementById('rpe').value) : '',
+        notes: document.getElementById('notes').value.trim()
+      };
+
+      if (editingId !== null) {
+        const idx = records.findIndex(r => r.id === editingId);
+        if (idx !== -1) {
+          records[idx] = { ...records[idx], ...entryData };
+        }
+        cancelEdit();
+      } else {
+        records.push({ id: Date.now(), ...entryData });
+        document.getElementById('weight').value = '';
+        document.getElementById('reps').value = '';
+        document.getElementById('rpe').value = '';
+        document.getElementById('notes').value = '';
+      }
+
+      // 依日期與時間排序（新到舊）
+      records.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
+      saveData();
+    });
+
+    function deleteRecord(id) {
+      if (!confirm('確定要刪除這筆紀錄嗎？')) return;
+      if (editingId === id) {
+        cancelEdit();
+      }
+      records = records.filter(r => r.id !== id);
+      saveData();
+      if (!document.getElementById('tab-chart').classList.contains('hidden')) {
+        renderChart();
+      }
+    }
+
+    function updateExerciseOptions() {
+      const uniqueExercises = [...new Set(records.map(r => r.exercise))];
+      const datalist = document.getElementById('exercise-list');
+      datalist.innerHTML = uniqueExercises.map(ex => `<option value="${ex}">`).join('');
+
+      const select = document.getElementById('chart-exercise');
+      const currentVal = select.value;
+      if (uniqueExercises.length === 0) {
+        select.innerHTML = `<option value="">尚無紀錄</option>`;
+      } else {
+        select.innerHTML = uniqueExercises.map(ex => `<option value="${ex}">${ex}</option>`).join('');
+        if (uniqueExercises.includes(currentVal)) {
+          select.value = currentVal;
+        }
+      }
+    }
+
+    function formatLogHTML(r) {
+      const rpeText = r.rpe !== '' && r.rpe !== undefined ? ` | RPE ${r.rpe}` : '';
+      const cableText = r.cable ? `設定：${r.cable}` : '';
+      const notesText = r.notes ? `備註：${r.notes}` : '';
+      const meta = [cableText, notesText].filter(Boolean).join(' · ');
+
+      return `
+        <div class="log-item">
+          <div class="log-header">
+            <div>
+              <div class="log-title">${r.exercise}</div>
+              <div class="log-date">${r.date}</div>
+            </div>
+            <div class="item-actions">
+              <button class="btn-edit" onclick="startEdit(${r.id})">編輯</button>
+              <button class="btn-danger" onclick="deleteRecord(${r.id})">刪除</button>
+            </div>
+          </div>
+          <div class="log-stats">${r.weight} ${r.unit} × ${r.reps} 下${rpeText}</div>
+          ${meta ? `<div class="log-meta">${meta}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderRecent() {
+      const container = document.getElementById('recent-logs');
+      const recent = records.slice(0, 3);
+      if (recent.length === 0) {
+        container.innerHTML = `<div class="empty-msg">還沒有紀錄，從上方開始新增第一組吧！</div>`;
+        return;
+      }
+      container.innerHTML = recent.map(formatLogHTML).join('');
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('all-logs');
+      if (records.length === 0) {
+        container.innerHTML = `<div class="empty-msg">目前沒有任何歷史紀錄</div>`;
+        return;
+      }
+      container.innerHTML = records.map(formatLogHTML).join('');
+    }
+
+    function convertWeight(weight, fromUnit, toUnit) {
+      if (fromUnit === toUnit) return weight;
+      if (fromUnit === 'kg' && toUnit === 'lbs') return +(weight * 2.20462).toFixed(1);
+      if (fromUnit === 'lbs' && toUnit === 'kg') return +(weight / 2.20462).toFixed(1);
+      return weight;
+    }
+
+    function renderChart() {
+      const exercise = document.getElementById('chart-exercise').value;
+      const targetUnit = document.getElementById('chart-unit').value;
+      const ctx = document.getElementById('progressChart').getContext('2d');
+
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      if (!exercise) return;
+
+      const filtered = records.filter(r => r.exercise === exercise);
+      const dailyMax = {};
+      filtered.forEach(r => {
+        const w = convertWeight(r.weight, r.unit, targetUnit);
+        if (!dailyMax[r.date] || w > dailyMax[r.date]) {
+          dailyMax[r.date] = w;
+        }
+      });
+
+      const dates = Object.keys(dailyMax).sort();
+      const weights = dates.map(d => dailyMax[d]);
+
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dates,
+          datasets: [{
+            label: `單日最大重量 (${targetUnit})`,
+            data: weights,
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.15)',
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: '#60a5fa',
+            fill: true,
+            tension: 0.25
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: { color: '#f3f4f6' }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#9ca3af' },
+              grid: { color: '#2e3440' }
+            },
+            y: {
+              ticks: { color: '#9ca3af' },
+              grid: { color: '#2e3440' },
+              beginAtZero: false
+            }
+          }
+        }
+      });
+    }
+
+    function exportCSV() {
+      if (records.length === 0) {
+        alert('目前沒有紀錄可以匯出喔！');
+        return;
+      }
+      const headers = ['Date', 'Workout Name', 'Exercise Name', 'Set Order', 'Weight', 'Reps', 'RPE', 'Notes'];
+      const rows = records.slice().reverse().map((r) => {
+        const noteParts = [];
+        if (r.cable) noteParts.push(`[設定: ${r.cable}]`);
+        if (r.unit) noteParts.push(`[單位: ${r.unit}]`);
+        if (r.notes) noteParts.push(r.notes);
+        const combinedNote = noteParts.join(' ').replace(/"/g, '""');
+
+        return [
+          `"${r.date}"`,
+          `"教練課"`,
+          `"${r.exercise.replace(/"/g, '""')}"`,
+          1,
+          r.weight,
+          r.reps,
+          r.rpe || '',
+          `"${combinedNote}"`
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `workout_log_${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportJSON() {
+      if (records.length === 0) {
+        alert('目前沒有紀錄可以備份喔！');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `workout_backup_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (Array.isArray(imported)) {
+            records = imported;
+            saveData();
+            alert('資料還原成功！');
+          } else {
+            alert('檔案格式不正確');
+          }
+        } catch (err) {
+          alert('讀取 JSON 失敗，請確認檔案是否正確');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    updateExerciseOptions();
+    renderRecent();
+  </script>
+</body>
+</html>
